@@ -29,6 +29,7 @@
 			<string>com.hongshengzhong.chouzhanjizhang</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>quickspend</string>
 				<string>chouzhanjizhang</string>
 			</array>
 		</dict>

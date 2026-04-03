@@ -131,7 +131,7 @@ enum TransactionAnalytics {
             .reduce(0) { $0 + $1.amount }
     }
 
-    private static func dateInterval(for period: AnalyticsPeriod, now: Date, calendar: Calendar = .current) -> DateInterval? {
+    static func dateInterval(for period: AnalyticsPeriod, now: Date = .now, calendar: Calendar = .current) -> DateInterval? {
         switch period {
         case .week:
             return calendar.dateInterval(of: .weekOfYear, for: now)
@@ -140,6 +140,26 @@ enum TransactionAnalytics {
         case .year:
             return calendar.dateInterval(of: .year, for: now)
         }
+    }
+
+    static func days(in period: AnalyticsPeriod, now: Date = .now, calendar: Calendar = .current) -> [Date] {
+        guard let interval = dateInterval(for: period, now: now, calendar: calendar) else { return [] }
+
+        var days: [Date] = []
+        var cursor = calendar.startOfDay(for: interval.start)
+        let endDay = calendar.startOfDay(for: interval.end)
+
+        while cursor < endDay {
+            days.append(cursor)
+
+            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: cursor) else {
+                break
+            }
+
+            cursor = nextDay
+        }
+
+        return days
     }
 
     private static func sectionTitle(for day: Date, calendar: Calendar) -> String {

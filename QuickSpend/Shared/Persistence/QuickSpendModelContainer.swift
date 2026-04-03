@@ -36,7 +36,13 @@ enum QuickSpendModelContainer {
                 configurations: memoryConfiguration
             )
         } catch {
-            fatalError("Failed to create any model container, including in-memory fallback: \(error)")
+            print("QuickSpend: in-memory container creation failed. Attempting temporary file-backed fallback. Error: \(error)")
+        }
+
+        do {
+            return try makeTemporaryContainer()
+        } catch {
+            fatalError("Failed to create any model container, including temporary fallback: \(error)")
         }
     }()
 
@@ -51,6 +57,16 @@ enum QuickSpendModelContainer {
 
     private static func makeLocalContainer() throws -> ModelContainer {
         try ModelContainer(for: Transaction.self, Category.self)
+    }
+
+    private static func makeTemporaryContainer() throws -> ModelContainer {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("QuickSpendFallback.store")
+        let configuration = ModelConfiguration(url: url)
+        return try ModelContainer(
+            for: Transaction.self,
+            Category.self,
+            configurations: configuration
+        )
     }
 
     private static func mergeLegacyLocalDataIfPossible(into groupContainer: ModelContainer) {

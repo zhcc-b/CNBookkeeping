@@ -381,11 +381,14 @@ private struct QuickSpendAmountWidgetView: View {
                 WidgetKeypadButton(
                     title: "Save",
                     systemImage: "checkmark",
-                    style: canSave ? .prominent : .subtle,
+                    style: .prominent,
                     minHeight: minButtonHeight
                 )
             }
             .buttonStyle(.plain)
+            .opacity(canSave ? 1 : 0.4)
+            .saturation(canSave ? 1 : 0.45)
+            .allowsHitTesting(canSave)
         }
     }
 

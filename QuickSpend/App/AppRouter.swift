@@ -5,7 +5,10 @@ final class AppRouter: ObservableObject {
     @Published var selectedTab: AppTab = .today
 
     func handle(url: URL) {
-        guard url.scheme == "quickspend" else { return }
+        guard let scheme = url.scheme?.lowercased(),
+              ["quickspend", "chouzhanjizhang"].contains(scheme) else {
+            return
+        }
 
         switch url.host {
         case "add":

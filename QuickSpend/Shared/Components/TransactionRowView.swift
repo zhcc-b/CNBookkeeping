@@ -23,16 +23,17 @@ struct TransactionRowView: View {
                 Text(category?.name ?? "Uncategorized")
                     .font(.system(size: 17, weight: .bold, design: .rounded))
 
-                if transaction.note.isEmpty {
-                    Text(transaction.date, style: .time)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
-                } else {
+                if !transaction.note.isEmpty {
                     Text(transaction.note)
                         .font(.system(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+
+                Text(transaction.date.formatted(.dateTime.year().month(.abbreviated).day().hour().minute()))
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.secondary.opacity(0.9))
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 12)

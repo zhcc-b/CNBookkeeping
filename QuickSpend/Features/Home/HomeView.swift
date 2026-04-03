@@ -16,9 +16,8 @@ struct HomeView: View {
 
     private struct QuickAmountSheet: View {
         let target: QuickEntryTarget
-        let amountText: String
+        @Binding var amountText: String
         let isSaveEnabled: Bool
-        let onAmountChange: (String) -> Void
         let onSave: () -> Void
         let onClose: () -> Void
 
@@ -26,18 +25,24 @@ struct HomeView: View {
             target == .income ? "Quick Income" : "Quick Expense"
         }
 
+        private var footerText: String {
+            target == .income
+                ? "Saved to today. Category defaults to Salary."
+                : "Saved to today. Category defaults to Uncategorized."
+        }
+
         var body: some View {
             NavigationStack {
                 Form {
                     Section {
-                        TextField("0.00", text: Binding(get: { amountText }, set: onAmountChange))
+                        TextField("0.00", text: $amountText)
                             .keyboardType(.decimalPad)
                             .font(.system(size: 36, weight: .bold, design: .rounded))
                             .monospacedDigit()
                     } header: {
                         Text("Amount")
                     } footer: {
-                        Text("Saved to today. Category defaults to Uncategorized.")
+                        Text(footerText)
                     }
                 }
                 .navigationTitle(title)
@@ -74,6 +79,7 @@ struct HomeView: View {
     var body: some View {
         let snapshot = viewModel.snapshot(from: transactions, period: period)
         let categoriesById = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
+        let todayTransactions = TransactionAnalytics.todayTransactions(from: transactions)
         let isQuickSaveEnabled = (CurrencyFormatter.decimal(from: quickEntryAmountText) ?? 0) > 0
 
         ScrollView(showsIndicators: false) {
@@ -130,16 +136,16 @@ struct HomeView: View {
                     .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundStyle(AppTheme.ink)
 
-                if snapshot.periodTransactions.isEmpty {
+                if todayTransactions.isEmpty {
                     EmptyStateView(
                         icon: "sparkles",
-                        title: "No \(snapshot.period.title.lowercased()) expenses yet",
-                        message: "Transactions from this period appear here."
+                        title: "No today expenses yet",
+                        message: "Transactions from today appear here."
                     )
                 } else {
                     GlassPanel {
                         VStack(spacing: 0) {
-                            ForEach(Array(snapshot.periodTransactions.enumerated()), id: \.element.id) { index, transaction in
+                            ForEach(Array(todayTransactions.enumerated()), id: \.element.id) { index, transaction in
                                 TransactionRowView(
                                     transaction: transaction,
                                     category: categoriesById[transaction.categoryId]
@@ -149,7 +155,7 @@ struct HomeView: View {
                                     editingTransaction = transaction
                                 }
 
-                                if index != snapshot.periodTransactions.count - 1 {
+                                if index != todayTransactions.count - 1 {
                                     Divider()
                                 }
                             }
@@ -167,9 +173,8 @@ struct HomeView: View {
         .sheet(item: $quickEntryTarget) { target in
             QuickAmountSheet(
                 target: target,
-                amountText: quickEntryAmountText,
+                amountText: $quickEntryAmountText,
                 isSaveEnabled: isQuickSaveEnabled,
-                onAmountChange: { quickEntryAmountText = $0 },
                 onSave: {
                     quickSave(target: target)
                 },
@@ -256,10 +261,13 @@ struct HomeView: View {
 
         do {
             let repository = TransactionRepository(context: modelContext)
+            let categoryID = target == .income
+                ? QuickSpendIdentifiers.salaryCategoryID
+                : QuickSpendIdentifiers.uncategorizedCategoryID
             try repository.addTransaction(
                 amount: amount,
                 isIncome: target == .income,
-                categoryId: QuickSpendIdentifiers.uncategorizedCategoryID,
+                categoryId: categoryID,
                 date: .now
             )
             let action = target == .income ? "income" : "expense"
